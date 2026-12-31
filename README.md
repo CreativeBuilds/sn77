@@ -189,7 +189,8 @@ Implemented in `utils/weightCalculation.ts` (mirrors the production server).
 - Position must be **in range**: `tickLower < currentTick < tickUpper` (strict)
 - Gaussian score from distance to lower bound, midpoint (4× weight), and upper bound
 - Std dev depends on fee tier: `100→10`, `500→50`, `3000→200`, `10000→500`
-- `rawScore = gaussianMultiplier × (liquidity / 1e9)`
+- Width factor: `min(1, (tickUpper - tickLower) / minScoredWidth)`, with `minScoredWidth` `10000→600` ticks and no limit for other tiers. Below this width, concentrating the same capital further no longer raises `liquidity × widthFactor`. Applied per position: adjacent positions are not combined
+- `rawScore = gaussianMultiplier × (liquidity / 1e9) × widthFactor`
 
 **3. Normalize within each pool** — each position gets its share of that pool's liquidity:
 

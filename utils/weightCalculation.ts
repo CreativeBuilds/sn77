@@ -10,6 +10,9 @@ export const FEE_TIER_STD_DEVS: Record<string, number> = {
   '100': 10, '500': 50, '3000': 200, '10000': 500,
 };
 export const DEFAULT_STD_DEV = FEE_TIER_STD_DEVS['3000'];
+// Narrowest width, in ticks, that raises the score. Narrower positions score about as if the
+// same capital covered this width (the Gaussian term still uses the real bounds). Fee tiers not listed have no limit.
+export const FEE_TIER_MIN_SCORED_WIDTHS: Record<string, number> = { '10000': 600 };
 
 export const isValidPosition = (position: LiquidityPosition): boolean => {
   if (!position.pool) return false;
@@ -40,7 +43,9 @@ export const calculatePositionScore = (position: LiquidityPosition, currentTick:
   const scoreUpper = gaussianScore(Math.abs(currentTick - tickUpper), GAUSSIAN_AMPLITUDE, stdDev);
   const scoreMid = gaussianScore(Math.abs(currentTick - midPoint), GAUSSIAN_AMPLITUDE, stdDev);
   const averageGaussianMultiplier = (scoreLower + 4 * scoreMid + scoreUpper) / 6;
-  return averageGaussianMultiplier * (liquidityRaw / LIQUIDITY_NORMALIZATION_FACTOR);
+  // For the same capital, liquidity is proportional to 1 / width, so scale the score back to the minimum scored width.
+  const widthFactor = Math.min(1, (tickUpper - tickLower) / (FEE_TIER_MIN_SCORED_WIDTHS[position.pool.feeTier] ?? 1));
+  return averageGaussianMultiplier * (liquidityRaw / LIQUIDITY_NORMALIZATION_FACTOR) * widthFactor;
 };
 
 export const buildHolderMap = (holders: ApiHolder[]): Map<string, number> =>
